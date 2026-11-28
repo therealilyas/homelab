@@ -19,8 +19,8 @@ A single mini PC running infrastructure the way real platform teams do:
 
 ## Roadmap
 - [x] **Phase 0: Audit and foundation.** Host cleanup, least-privilege API token
-- [ ] **Phase 1: IaC.** Terraform + cloud-init golden templates, remote state
-- [ ] **Phase 2: Kubernetes.** Talos Linux (3 nodes) + Cilium
+- [x] **Phase 1: IaC.** Terraform + cloud-init golden templates, remote state
+- [x] **Phase 2: Kubernetes.** Talos Linux (3 nodes) + Cilium
 - [ ] **Phase 3: GitOps.** Argo CD, SOPS, cert-manager, Gateway API
 - [ ] **Phase 4: Observability.** Prometheus, Grafana, Loki, Alertmanager
 - [ ] **Phase 5: CI/CD.** GitHub Actions, GHCR, Trivy
