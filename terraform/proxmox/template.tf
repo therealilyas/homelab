@@ -30,7 +30,7 @@ resource "proxmox_virtual_environment_vm" "debian13_template" {
 
   disk {
     datastore_id = var.vm_datastore
-    file_id      = proxmox_download_file.debian13.id
+    import_from  = proxmox_download_file.debian13.id
     interface    = "scsi0"
     size         = 10
     discard      = "on"
