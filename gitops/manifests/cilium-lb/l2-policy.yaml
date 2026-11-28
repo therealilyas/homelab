@@ -1,0 +1,9 @@
+# Answer ARP for LoadBalancer IPs on the LAN (MetalLB-style L2 mode, built into Cilium).
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: lan-l2
+spec:
+  loadBalancerIPs: true
+  interfaces:
+    - ^e.*

@@ -1,0 +1,9 @@
+# IPs on the home LAN that Cilium hands out to LoadBalancer services.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lan-pool
+spec:
+  blocks:
+    - start: "192.168.1.220"
+      stop: "192.168.1.229"
