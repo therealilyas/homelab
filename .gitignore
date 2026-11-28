@@ -1,0 +1,28 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Secrets
+.envrc
+.env
+*.pem
+*.key
+kubeconfig*
+talosconfig*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
