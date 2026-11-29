@@ -62,7 +62,7 @@ variable "node_cpu" {
 variable "node_memory_mb" {
   description = "RAM per node in MB."
   type        = number
-  default     = 3584
+  default     = 3840
 }
 
 variable "node_disk_gb" {
