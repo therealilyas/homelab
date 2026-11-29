@@ -15,7 +15,6 @@ spec:
   source:
     repoURL: https://charts.jetstack.io
     chart: cert-manager
-    # TODO: pin exact versions and let Renovate bump them via PRs.
     targetRevision: "1.*"
     helm:
       valuesObject:

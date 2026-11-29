@@ -1,0 +1,16 @@
+# Installed once by `make argocd`; afterwards Argo CD reconciles everything under gitops/apps.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+configs:
+  params:
+    server.insecure: true   # TLS terminates at the Cilium ingress
+server:
+  ingress:
+    enabled: true
+    ingressClassName: cilium
+    hostname: argocd.192.168.1.220.nip.io
+    annotations:
+      cert-manager.io/cluster-issuer: homelab-ca
+    tls: true

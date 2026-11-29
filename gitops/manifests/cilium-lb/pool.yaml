@@ -1,4 +1,3 @@
-# IPs on the home LAN that Cilium hands out to LoadBalancer services.
 apiVersion: cilium.io/v2
 kind: CiliumLoadBalancerIPPool
 metadata:

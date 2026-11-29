@@ -1,11 +1,9 @@
-# Three identical VMs. First boot: Talos ISO in maintenance mode.
-# Talos installs itself to scsi0; afterwards the VM boots from disk (boot order).
 resource "proxmox_virtual_environment_vm" "node" {
   for_each = var.nodes
 
   name        = each.key
-  description = "Managed by Terraform - Talos ${var.talos_version} control plane"
-  tags        = ["terraform", "talos", "k8s"]
+  description = "Managed by Terraform - Talos ${var.talos_version} ${each.value.role}"
+  tags        = ["terraform", "talos", "k8s", each.value.role]
   node_name   = var.node_name
   vm_id       = each.value.vm_id
 
@@ -16,15 +14,14 @@ resource "proxmox_virtual_environment_vm" "node" {
   stop_on_destroy = true
 
   cpu {
-    cores = var.node_cpu
+    cores = each.value.cores
     type  = "host"
   }
 
   memory {
-    dedicated = var.node_memory_mb
+    dedicated = each.value.memory_mb
   }
 
-  # Provided by the qemu-guest-agent system extension.
   agent {
     enabled = true
   }
@@ -32,7 +29,7 @@ resource "proxmox_virtual_environment_vm" "node" {
   disk {
     datastore_id = "local-lvm"
     interface    = "scsi0"
-    size         = var.node_disk_gb
+    size         = each.value.disk_gb
     discard      = "on"
     ssd          = true
     iothread     = true
@@ -52,19 +49,16 @@ resource "proxmox_virtual_environment_vm" "node" {
     type = "l26"
   }
 
-  # Talos "nocloud" reads its network config from this cloud-init drive,
-  # so each node comes up on its static IP even in maintenance mode.
+  # Talos "nocloud" reads its network config from this drive (static IP even in maintenance mode).
   initialization {
     datastore_id = "local-lvm"
     interface    = "ide0"
-
     ip_config {
       ipv4 {
         address = "${each.value.ip}/24"
         gateway = var.gateway
       }
     }
-
     dns {
       servers = var.nameservers
     }

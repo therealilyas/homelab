@@ -5,68 +5,56 @@ variable "node_name" {
 }
 
 variable "talos_version" {
-  description = "Talos Linux version."
+  description = "Talos Linux version installed on the nodes."
   type        = string
-  default     = "v1.14.4"
+  default     = "v1.14.7"
 }
 
 variable "config_contract" {
-  description = "Talos machine config contract used to generate configs."
+  description = "Talos machine-config contract (v1.13 = classic v1alpha1 fields). See ADR-0002."
   type        = string
   default     = "v1.13"
 }
 
 variable "cluster_name" {
-  description = "Kubernetes cluster name."
-  type        = string
-  default     = "homelab"
+  type    = string
+  default = "homelab"
 }
 
 variable "vip" {
-  description = "Floating virtual IP for the Kubernetes API (held by one control plane at a time)."
+  description = "Floating IP for the Kubernetes API, held by a control-plane node."
   type        = string
   default     = "192.168.1.200"
 }
 
 variable "gateway" {
-  description = "Default gateway of the LAN."
-  type        = string
-  default     = "192.168.1.1"
+  type    = string
+  default = "192.168.1.1"
 }
 
 variable "nameservers" {
-  description = "DNS servers for the nodes."
-  type        = list(string)
-  default     = ["1.1.1.1", "9.9.9.9"]
+  type    = list(string)
+  default = ["1.1.1.1", "9.9.9.9"]
 }
 
+# 16 GB host: 1 control plane + 2 workers. With 32 GB, add talos-cp-2/3 here (HA).
 variable "nodes" {
-  description = "Control plane nodes (workloads are also scheduled on them)."
   type = map(object({
-    vm_id = number
-    ip    = string
+    vm_id     = number
+    ip        = string
+    role      = string # controlplane | worker
+    cores     = number
+    memory_mb = number
+    disk_gb   = number
   }))
   default = {
-    "talos-1" = { vm_id = 201, ip = "192.168.1.201" }
-    "talos-2" = { vm_id = 202, ip = "192.168.1.202" }
-    "talos-3" = { vm_id = 203, ip = "192.168.1.203" }
+    "talos-cp-1" = { vm_id = 201, ip = "192.168.1.201", role = "controlplane", cores = 2, memory_mb = 2560, disk_gb = 20 }
+    "talos-w-1"  = { vm_id = 211, ip = "192.168.1.211", role = "worker", cores = 2, memory_mb = 3584, disk_gb = 40 }
+    "talos-w-2"  = { vm_id = 212, ip = "192.168.1.212", role = "worker", cores = 2, memory_mb = 3584, disk_gb = 40 }
   }
-}
 
-variable "node_cpu" {
-  description = "vCPUs per node."
-  type        = number
-  default     = 2
-}
-
-variable "node_memory_mb" {
-  description = "RAM per node in MB."
-  type        = number
-  default     = 3840
-}
-
-variable "node_disk_gb" {
-  description = "System disk size per node in GB."
-  type        = number
-  default     = 20
+  validation {
+    condition     = alltrue([for n in values(var.nodes) : contains(["controlplane", "worker"], n.role)])
+    error_message = "role must be controlplane or worker."
+  }
 }

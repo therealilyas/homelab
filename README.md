@@ -1,42 +1,41 @@
-# 🏠 Homelab: Production-grade platform on a $0 budget
+# 🏠 Homelab v2: a production-style platform on one mini PC
 
-A single mini PC running infrastructure the way real platform teams do:
-**everything as code, GitOps, observability, zero open ports and tested disaster recovery.**
+Everything is code. The whole Kubernetes platform is rebuilt from zero with `make rebuild`.
 
-## Hardware
-| Component | Spec |
+| Layer | Stack |
 |---|---|
-| CPU | AMD Ryzen 5 PRO 3400GE (4C/8T) |
-| RAM | 16 GB (~14 GB usable) |
-| Hypervisor | Proxmox VE 9 |
+| Hypervisor | Proxmox VE 9 (Ryzen 5 PRO 3400GE, 16 GB) |
+| Control node | devbox VM: Terraform, kubectl, talosctl, helm, argocd, code-server |
+| Kubernetes | Talos Linux v1.14, 1 control plane + 2 workers, API behind a VIP |
+| Network | Cilium (eBPF, kube-proxy replacement, L2 LoadBalancer, Ingress) |
+| GitOps | Argo CD, App of Apps |
+| TLS | cert-manager + private CA |
+| Observability | kube-prometheus-stack (Prometheus, Grafana, Alertmanager), Uptime Kuma |
+| Storage | local-path-provisioner |
+| Dashboard | Homepage |
 
-## Principles
-1. **No ClickOps.** If it's not in Git, it doesn't exist.
-2. **Least privilege.** Automation uses scoped API tokens, never root.
-3. **The hypervisor only runs the hypervisor.**
-4. **Backups aren't real until a restore has been tested.**
-5. **Every decision is documented** as an [ADR](docs/adr/).
+## Quick start (from the devbox)
+```bash
+make rebuild   # terraform plan+apply → kubeconfig → Cilium → Argo CD → GitOps takes over
+make status
+```
+
+## Endpoints
+| Service | URL |
+|---|---|
+| Homepage | https://home.192.168.1.220.nip.io |
+| Argo CD | https://argocd.192.168.1.220.nip.io |
+| Grafana | https://grafana.192.168.1.220.nip.io |
+| Uptime Kuma | https://status.192.168.1.220.nip.io |
 
 ## Roadmap
-- [x] **Phase 0: Audit and foundation.** Host cleanup, least-privilege API token
-- [x] **Phase 1: IaC.** Terraform + cloud-init golden templates, remote state
-- [x] **Phase 2: Kubernetes.** Talos Linux (3 nodes) + Cilium
-- [ ] **Phase 3: GitOps.** Argo CD, SOPS, cert-manager, Gateway API
-- [ ] **Phase 4: Observability.** Prometheus, Grafana, Loki, Alertmanager
-- [ ] **Phase 5: CI/CD.** GitHub Actions, GHCR, Trivy
-- [ ] **Phase 6: Security.** Cloudflare Tunnel, Tailscale, Kyverno
-- [ ] **Phase 7: SRE.** Backups to R2, DR drills, SLOs, postmortems
+- [x] v2 reset, devbox control node, Talos + Cilium + Argo CD
+- [x] cert-manager, monitoring, Homepage, Uptime Kuma, local-path storage
+- [ ] AdGuard DNS (`*.home.lab`), Authelia SSO, Tailscale remote access
+- [ ] Forgejo + demo shop with CI/CD (staging → prod), SLOs and alerts
+- [ ] OpenBao + External Secrets, Kyverno, cosign
+- [ ] Cyber range (Kali, Wazuh, targets)
+- [ ] Azure hybrid (remote state, Key Vault, off-site backup), Velero to USB
+- [ ] 3 control planes after RAM upgrade to 32 GB
 
-## Repository layout
-```
-terraform/proxmox/   Proxmox resources (templates, VMs)
-docs/adr/            Architecture Decision Records
-```
-
-## Usage
-```bash
-cp .envrc.example .envrc   # add the API token secret
-direnv allow
-cd terraform/proxmox
-terraform init && terraform plan
-```
+Decisions are recorded in [docs/adr](docs/adr/).

@@ -1,4 +1,4 @@
-# App of Apps: the only manifest applied by hand. Everything else is pulled from Git.
+# App of Apps: the only Application applied by hand.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

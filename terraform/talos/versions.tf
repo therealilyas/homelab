@@ -1,6 +1,5 @@
 terraform {
   required_version = ">= 1.9.0"
-
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"
@@ -13,9 +12,10 @@ terraform {
   }
 }
 
-# Same env-based auth as terraform/proxmox (direnv .envrc at repo root).
+# Auth via env (PROXMOX_VE_ENDPOINT / PROXMOX_VE_API_TOKEN), loaded by the Makefile
+# from ~/.config/homelab/proxmox.env on the devbox. No secrets in Git.
 provider "proxmox" {
-  insecure = true
+  insecure = true # TODO: trusted cert on Proxmox (ACME)
 }
 
 provider "talos" {}

@@ -18,28 +18,28 @@ spec:
     targetRevision: "*"
     helm:
       valuesObject:
-        # Talos runs etcd, scheduler and controller-manager as static pods bound to
-        # localhost, and Cilium replaces kube-proxy: these targets would only fire false alerts.
-        kubeEtcd: { enabled: false }
-        kubeScheduler: { enabled: false }
-        kubeControllerManager: { enabled: false }
-        kubeProxy: { enabled: false }
+        kubeEtcd: {enabled: false}
+        kubeScheduler: {enabled: false}
+        kubeControllerManager: {enabled: false}
+        kubeProxy: {enabled: false}
         prometheus:
           prometheusSpec:
             retention: 2d
-            # Pick up ServiceMonitors from every namespace (e.g. podinfo).
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
             ruleSelectorNilUsesHelmValues: false
             resources:
-              requests: { cpu: 100m, memory: 512Mi }
-              limits: { memory: 1Gi }
+              requests: {cpu: 100m, memory: 400Mi}
+              limits: {memory: 900Mi}
         alertmanager:
           alertmanagerSpec:
             resources:
-              requests: { cpu: 10m, memory: 64Mi }
-              limits: { memory: 128Mi }
+              requests: {cpu: 10m, memory: 48Mi}
+              limits: {memory: 128Mi}
         grafana:
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 384Mi}
           ingress:
             enabled: true
             ingressClassName: cilium
@@ -52,7 +52,6 @@ spec:
   syncPolicy:
     managedNamespaceMetadata:
       labels:
-        # node-exporter needs hostNetwork/hostPID; Talos enforces PodSecurity "baseline" by default.
         pod-security.kubernetes.io/enforce: privileged
     automated:
       prune: true

@@ -1,5 +1,4 @@
-# Custom Talos image from the Image Factory, with the QEMU guest agent baked in.
-# The schematic ID is a hash of the customization, so the image is reproducible.
+# Talos image from the Image Factory with the QEMU guest agent baked in.
 resource "talos_image_factory_schematic" "this" {
   schematic = yamlencode({
     customization = {
