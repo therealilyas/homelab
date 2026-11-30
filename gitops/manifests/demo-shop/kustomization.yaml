@@ -10,6 +10,6 @@ labels:
       app.kubernetes.io/part-of: demo-shop
 images:
   - name: ghcr.io/therealilyas/demo-shop-catalog
-    newTag: latest
+    newTag: sha-f078a5b
   - name: ghcr.io/therealilyas/demo-shop-frontend
-    newTag: latest
+    newTag: sha-f078a5b
