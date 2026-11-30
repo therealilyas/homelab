@@ -13,6 +13,7 @@ spec:
       labels: {app: audiobookshelf}
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false
       securityContext:
         seccompProfile: {type: RuntimeDefault}
       containers:
