@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", ":dependencyDashboard"],
+  "timezone": "Asia/Tashkent",
+  "schedule": ["before 6am on saturday"],
+  "prConcurrentLimit": 5,
+  "argocd": {
+    "managerFilePatterns": ["/^gitops/apps/.+\\.yaml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^gitops/manifests/.+\\.yaml$/"]
+  },
+  "pre-commit": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "Demo-shop tags are written by its own CI pipeline",
+      "matchPackageNames": ["/^ghcr\\.io/therealilyas/demo-shop-/"],
+      "enabled": false
+    },
+    {
+      "description": "Low-risk tooling updates merge themselves once CI is green",
+      "matchManagers": ["github-actions", "pre-commit"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Platform charts: one PR per chart, never automerge majors",
+      "matchManagers": ["argocd", "helm-values"],
+      "matchUpdateTypes": ["major"],
+      "labels": ["breaking-change"]
+    }
+  ]
+}

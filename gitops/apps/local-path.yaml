@@ -14,7 +14,7 @@ spec:
     namespace: local-path-storage
   source:
     repoURL: https://github.com/rancher/local-path-provisioner.git
-    targetRevision: master  # TODO: pin a release tag (Renovate)
+    targetRevision: a08d929edc9b07502e79229f867bda41116753e1
     path: deploy/chart/local-path-provisioner
     helm:
       valuesObject:

@@ -1,5 +1,7 @@
 # 🏠 Homelab v2: a production-style platform on one mini PC
 
+![validate](https://github.com/therealilyas/homelab/actions/workflows/validate.yaml/badge.svg) ![demo-shop](https://github.com/therealilyas/homelab/actions/workflows/demo-shop.yaml/badge.svg)
+
 Everything is code. The whole Kubernetes platform is rebuilt from zero with `make rebuild`.
 
 | Layer | Stack |
@@ -13,6 +15,9 @@ Everything is code. The whole Kubernetes platform is rebuilt from zero with `mak
 | Observability | kube-prometheus-stack (Prometheus, Grafana, Alertmanager), Uptime Kuma |
 | Secrets | OpenBao (Vault API) + External Secrets Operator |
 | Family apps | Vaultwarden, Audiobookshelf, Memos |
+| Policy | Built-in ValidatingAdmissionPolicy (pinned images, memory limits) |
+| Backup/DR | etcd snapshots (daily), Proxmox vzdump (daily), runbook with RTO/RPO |
+| Supply chain | Renovate, infra CI (kubeconform, tflint, shellcheck, gitleaks), everything pinned |
 | Storage | local-path-provisioner |
 | Dashboard | Homepage |
 | CI/CD | GitHub Actions (test, Trivy, cosign, SBOM) → GHCR → Argo CD |
@@ -23,6 +28,7 @@ Everything is code. The whole Kubernetes platform is rebuilt from zero with `mak
 make rebuild   # terraform plan+apply → kubeconfig → Cilium → Argo CD → GitOps takes over
 make status
 make vault-init   # first time only; after reboots: make vault-unseal
+make backup       # etcd snapshot now; make backup-timer installs the daily timer
 ```
 
 ## Endpoints
@@ -39,6 +45,9 @@ make vault-init   # first time only; after reboots: make vault-unseal
 | Notes (Memos) | https://notes.192.168.1.220.nip.io |
 
 ## Roadmap
+- [x] Infra CI, Renovate, all charts and images pinned, admission policies
+- [x] Backups: daily etcd snapshot + vzdump, DR runbook (RPO 24 h, RTO ~1 h)
+- [ ] Off-site backup copy (2 TB disk, Azure Blob), Alertmanager → Telegram
 - [x] v2 reset, devbox control node, Talos + Cilium + Argo CD
 - [x] cert-manager, monitoring, Homepage, Uptime Kuma, local-path storage
 - [ ] AdGuard DNS (`*.home.lab`), Authelia SSO, Tailscale remote access

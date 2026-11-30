@@ -1,0 +1,10 @@
+[Unit]
+Description=Talos etcd snapshot (homelab)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ilyas
+Environment=TALOSCONFIG=/home/ilyas/.talos/config
+ExecStart=/home/ilyas/homelab/scripts/etcd-backup.sh
