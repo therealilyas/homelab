@@ -25,6 +25,8 @@ Everything is code. The whole Kubernetes platform is rebuilt from zero with `mak
 | Demo app | Go microservices with SLOs and burn-rate alerts |
 
 ## Architecture
+
+![Architecture](docs/images/architecture.svg)
 ```mermaid
 flowchart LR
   dev[Laptop / phone] -- Tailscale --> devbox
@@ -85,6 +87,16 @@ make backup       # etcd snapshot now; make backup-timer installs the daily time
 - [ ] Immich, Jellyfin (after RAM upgrade), UPS
 - [ ] Azure hybrid (remote state, Key Vault, off-site backup), Velero to USB
 - [ ] 3 control planes after RAM upgrade to 32 GB
+
+## Screenshots
+
+| Proxmox host (Terraform-managed VMs) | Cluster state (all Argo CD apps Synced/Healthy) |
+|---|---|
+| ![Proxmox](docs/images/proxmox.jpg) | ![Cluster status](docs/images/cluster-status.jpg) |
+| **Supply chain: test → Trivy/SBOM → cosign → deploy** | **Infra CI: kubeconform, tflint, shellcheck, gitleaks** |
+| ![demo-shop CI](docs/images/ci-demo-shop.jpg) | ![validate CI](docs/images/ci-validate.jpg) |
+| **Renovate Dependency Dashboard** | **Homepage portal** |
+| ![Renovate](docs/images/renovate-dashboard.jpg) | ![Homepage](docs/images/homepage.jpg) |
 
 ## Incidents
 Real failures from building this lab, written up blameless-style in [docs/postmortems](docs/postmortems/): a kube-apiserver OOM, a vault lockout, and two pod configuration traps.
