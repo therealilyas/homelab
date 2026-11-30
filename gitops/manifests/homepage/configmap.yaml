@@ -10,6 +10,7 @@ data:
     headerStyle: boxed
     layout:
       Platform: {style: row, columns: 3}
+      Projects: {style: row, columns: 3}
       Infrastructure: {style: row, columns: 3}
   services.yaml: |
     - Platform:
@@ -25,6 +26,15 @@ data:
             href: https://status.192.168.1.220.nip.io
             description: Uptime and status page
             icon: uptime-kuma.png
+    - Projects:
+        - Demo shop:
+            href: https://shop.192.168.1.220.nip.io
+            description: Go microservices, CI/CD, SLOs
+            icon: mdi-cart
+        - CI pipeline:
+            href: https://github.com/therealilyas/homelab/actions
+            description: GitHub Actions
+            icon: github.png
     - Infrastructure:
         - Proxmox:
             href: https://192.168.1.107:8006

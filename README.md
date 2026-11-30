@@ -13,6 +13,8 @@ Everything is code. The whole Kubernetes platform is rebuilt from zero with `mak
 | Observability | kube-prometheus-stack (Prometheus, Grafana, Alertmanager), Uptime Kuma |
 | Storage | local-path-provisioner |
 | Dashboard | Homepage |
+| CI/CD | GitHub Actions (test, Trivy, cosign, SBOM) → GHCR → Argo CD |
+| Demo app | Go microservices with SLOs and burn-rate alerts |
 
 ## Quick start (from the devbox)
 ```bash
@@ -27,12 +29,14 @@ make status
 | Argo CD | https://argocd.192.168.1.220.nip.io |
 | Grafana | https://grafana.192.168.1.220.nip.io |
 | Uptime Kuma | https://status.192.168.1.220.nip.io |
+| Demo shop | https://shop.192.168.1.220.nip.io |
 
 ## Roadmap
 - [x] v2 reset, devbox control node, Talos + Cilium + Argo CD
 - [x] cert-manager, monitoring, Homepage, Uptime Kuma, local-path storage
 - [ ] AdGuard DNS (`*.home.lab`), Authelia SSO, Tailscale remote access
-- [ ] Forgejo + demo shop with CI/CD (staging → prod), SLOs and alerts
+- [x] Demo shop: GitHub Actions CI (Trivy, cosign, SBOM) → GitOps CD, SLOs + runbook
+- [ ] Staging → prod promotion (after RAM upgrade)
 - [ ] OpenBao + External Secrets, Kyverno, cosign
 - [ ] Cyber range (Kali, Wazuh, targets)
 - [ ] Azure hybrid (remote state, Key Vault, off-site backup), Velero to USB

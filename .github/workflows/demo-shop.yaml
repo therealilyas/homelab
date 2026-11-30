@@ -1,0 +1,89 @@
+name: demo-shop
+
+on:
+  pull_request:
+    paths: ["apps/demo-shop/**", ".github/workflows/demo-shop.yaml"]
+  push:
+    branches: [main]
+    paths: ["apps/demo-shop/**", ".github/workflows/demo-shop.yaml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-shop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/demo-shop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+
+  build:
+    # Only main builds images; PRs stop after tests.
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write   # keyless cosign signing (Sigstore OIDC)
+    strategy:
+      matrix:
+        service: [catalog, frontend]
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/demo-shop
+          push: true
+          build-args: |
+            SERVICE=${{ matrix.service }}
+            VERSION=${{ steps.meta.outputs.tag }}
+          tags: ghcr.io/${{ github.repository_owner }}/demo-shop-${{ matrix.service }}:${{ steps.meta.outputs.tag }}
+          provenance: true
+          sbom: true
+      - name: Trivy scan (fail on CRITICAL)
+        run: |
+          docker run --rm aquasec/trivy:latest image --no-progress --exit-code 1 --severity CRITICAL \
+            --ignore-unfixed ghcr.io/${{ github.repository_owner }}/demo-shop-${{ matrix.service }}@${{ steps.build.outputs.digest }}
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign image (keyless)
+        run: cosign sign --yes ghcr.io/${{ github.repository_owner }}/demo-shop-${{ matrix.service }}@${{ steps.build.outputs.digest }}
+
+  deploy:
+    # GitOps: CI never touches the cluster. It commits the new tag; Argo CD deploys it.
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Bump image tags in GitOps manifests
+        run: |
+          TAG=${{ needs.build.outputs.tag }}
+          cd gitops/manifests/demo-shop
+          sed -i -E "s/(newTag: ).*/\1${TAG}/" kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(deploy): demo-shop ${TAG}" && git push || echo "no change"

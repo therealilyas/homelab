@@ -1,0 +1,43 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: demo-shop
+spec:
+  selector:
+    matchExpressions:
+      - {key: app, operator: In, values: [catalog, frontend]}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+# SLOs: availability 99.5% (non-5xx) and latency (95% < 300ms), with burn-rate alerts.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: demo-shop-slo
+spec:
+  groups:
+    - name: demo-shop-slo
+      rules:
+        - record: demoshop:availability:ratio_rate5m
+          expr: |
+            sum(rate(http_requests_total{service="frontend",path="/",code!~"5.."}[5m]))
+            / sum(rate(http_requests_total{service="frontend",path="/"}[5m]))
+        - record: demoshop:latency_p95:seconds_5m
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="frontend",path="/"}[5m])))
+        - alert: DemoShopHighErrorBudgetBurn
+          expr: (1 - demoshop:availability:ratio_rate5m) > (14.4 * 0.005)
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: Demo shop is burning its error budget fast (>14.4x)
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/demo-shop.md
+        - alert: DemoShopSlowResponses
+          expr: demoshop:latency_p95:seconds_5m > 0.3
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: Demo shop p95 latency above 300ms
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/demo-shop.md
