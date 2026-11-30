@@ -5,6 +5,7 @@ resources:
   - frontend.yaml
   - ingress.yaml
   - monitoring.yaml
+  - loadgen.yaml
 labels:
   - pairs:
       app.kubernetes.io/part-of: demo-shop
