@@ -1,0 +1,60 @@
+# Alerts for the platform itself (on top of kube-prometheus-stack defaults).
+# Each one maps to a real failure seen in this lab; see docs/postmortems.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-platform
+  namespace: monitoring
+spec:
+  groups:
+    - name: homelab-platform
+      rules:
+        - alert: HomelabNodeMemoryPressure
+          expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.92
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: "{{ $labels.instance }} memory above 92% for 10m (kube-apiserver OOM risk)"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/postmortems/2026-11-30-api-oom.md
+        - alert: ArgoCDAppUnhealthy
+          expr: argocd_app_info{health_status!~"Healthy|Progressing"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Argo CD app {{ $labels.name }} is {{ $labels.health_status }}"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/platform-alerts.md
+        - alert: ArgoCDAppOutOfSync
+          expr: argocd_app_info{sync_status!="Synced"} == 1
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Argo CD app {{ $labels.name }} has been {{ $labels.sync_status }} for 30m"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/platform-alerts.md
+        - alert: CertificateExpiresSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/platform-alerts.md
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/platform-alerts.md
+        - alert: ExternalSecretNotSynced
+          expr: externalsecret_status_condition{condition="Ready", status="False"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} cannot sync from OpenBao"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/openbao.md
+        - alert: FamilyServiceDown
+          expr: kube_deployment_status_replicas_available{namespace="family"} < 1
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "Family service {{ $labels.deployment }} has no available pods"
+            runbook_url: https://github.com/therealilyas/homelab/blob/main/docs/runbooks/family.md

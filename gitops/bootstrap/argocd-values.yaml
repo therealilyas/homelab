@@ -14,3 +14,8 @@ server:
     annotations:
       cert-manager.io/cluster-issuer: homelab-ca
     tls: true
+controller:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true

@@ -16,12 +16,35 @@ Everything is code. The whole Kubernetes platform is rebuilt from zero with `mak
 | Secrets | OpenBao (Vault API) + External Secrets Operator |
 | Family apps | Vaultwarden, Audiobookshelf, Memos |
 | Policy | Built-in ValidatingAdmissionPolicy (pinned images, memory limits) |
+| Alerting | Alertmanager → Telegram; platform alerts for memory, Argo CD, certs, ESO, family apps |
 | Backup/DR | etcd snapshots (daily), Proxmox vzdump (daily), runbook with RTO/RPO |
 | Supply chain | Renovate, infra CI (kubeconform, tflint, shellcheck, gitleaks), everything pinned |
 | Storage | local-path-provisioner |
 | Dashboard | Homepage |
 | CI/CD | GitHub Actions (test, Trivy, cosign, SBOM) → GHCR → Argo CD |
 | Demo app | Go microservices with SLOs and burn-rate alerts |
+
+## Architecture
+```mermaid
+flowchart LR
+  dev[Laptop / phone] -- Tailscale --> devbox
+  gh[(GitHub repo)] -- Actions: test, Trivy, cosign, SBOM --> ghcr[(GHCR)]
+  gh -- validate: kubeconform, tflint, gitleaks --> gh
+  renovate[Renovate] -- PRs --> gh
+  subgraph proxmox[Proxmox VE host]
+    devbox[devbox VM<br/>Terraform, kubectl, backups]
+    subgraph k8s[Talos Kubernetes: 1 CP + 2 workers]
+      argo[Argo CD] --> apps[Platform + apps]
+      apps --- obs[Prometheus, Grafana, Alertmanager]
+      apps --- sec[OpenBao + ESO]
+      apps --- fam[Family: Vaultwarden, Audiobookshelf, Memos]
+    end
+  end
+  devbox -- terraform / talosctl --> k8s
+  argo -- pulls --> gh
+  k8s -- pulls signed images --> ghcr
+  obs -- alerts --> tg[Telegram]
+```
 
 ## Quick start (from the devbox)
 ```bash
@@ -47,7 +70,8 @@ make backup       # etcd snapshot now; make backup-timer installs the daily time
 ## Roadmap
 - [x] Infra CI, Renovate, all charts and images pinned, admission policies
 - [x] Backups: daily etcd snapshot + vzdump, DR runbook (RPO 24 h, RTO ~1 h)
-- [ ] Off-site backup copy (2 TB disk, Azure Blob), Alertmanager → Telegram
+- [x] Alertmanager → Telegram, platform alert rules, Grafana dashboard as code, postmortems
+- [ ] Off-site backup copy (2 TB disk, Azure Blob)
 - [x] v2 reset, devbox control node, Talos + Cilium + Argo CD
 - [x] cert-manager, monitoring, Homepage, Uptime Kuma, local-path storage
 - [ ] AdGuard DNS (`*.home.lab`), Authelia SSO, Tailscale remote access
@@ -61,5 +85,8 @@ make backup       # etcd snapshot now; make backup-timer installs the daily time
 - [ ] Immich, Jellyfin (after RAM upgrade), UPS
 - [ ] Azure hybrid (remote state, Key Vault, off-site backup), Velero to USB
 - [ ] 3 control planes after RAM upgrade to 32 GB
+
+## Incidents
+Real failures from building this lab, written up blameless-style in [docs/postmortems](docs/postmortems/): a kube-apiserver OOM, a vault lockout, and two pod configuration traps.
 
 Decisions are recorded in [docs/adr](docs/adr/).
