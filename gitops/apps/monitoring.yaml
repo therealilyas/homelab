@@ -33,6 +33,8 @@ spec:
               limits: {memory: 900Mi}
         alertmanager:
           alertmanagerSpec:
+            useExistingSecret: true
+            configSecret: alertmanager-homelab
             resources:
               requests: {cpu: 10m, memory: 48Mi}
               limits: {memory: 128Mi}
