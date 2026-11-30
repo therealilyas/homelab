@@ -92,6 +92,8 @@ make backup       # etcd snapshot now; make backup-timer installs the daily time
 
 | Proxmox host (Terraform-managed VMs) | Cluster state (all Argo CD apps Synced/Healthy) |
 |---|---|
+| **Argo CD: 15 apps Synced/Healthy (App of Apps)** | **Argo CD: family apps resource tree** |
+| ![Argo CD apps](docs/images/argocd-apps.jpg) | ![Argo CD tree](docs/images/argocd-family-tree.jpg) |
 | ![Proxmox](docs/images/proxmox.jpg) | ![Cluster status](docs/images/cluster-status.jpg) |
 | **Supply chain: test → Trivy/SBOM → cosign → deploy** | **Infra CI: kubeconform, tflint, shellcheck, gitleaks** |
 | ![demo-shop CI](docs/images/ci-demo-shop.jpg) | ![validate CI](docs/images/ci-validate.jpg) |
