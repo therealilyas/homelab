@@ -7,7 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 read -rsp "Telegram bot token (from @BotFather): " TOKEN; echo
-[[ "$TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] || { echo "that does not look like a bot token" >&2; exit 1; }
+TOKEN=$(printf %s "$TOKEN" | tr -d "[:space:]\"")
+[[ "$TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{20,}$ ]] || { echo "that does not look like a bot token (got ${#TOKEN} chars, expected 123456789:ABC...)" >&2; exit 1; }
 
 api() { curl -fsS --config <(printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$TOKEN" "$1") "${@:2}"; }
 
