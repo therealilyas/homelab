@@ -97,6 +97,8 @@ make backup       # etcd snapshot now; make backup-timer installs the daily time
 | ![demo-shop CI](docs/images/ci-demo-shop.jpg) | ![validate CI](docs/images/ci-validate.jpg) |
 | **Renovate Dependency Dashboard** | **Homepage portal** |
 | ![Renovate](docs/images/renovate-dashboard.jpg) | ![Homepage](docs/images/homepage.jpg) |
+| **Prometheus: node memory (16 GB host, 3 nodes)** | **Prometheus: SLO + platform alert rules** |
+| ![Node memory](docs/images/prometheus-node-memory.jpg) | ![Alert rules](docs/images/prometheus-alert-rules.jpg) |
 
 ## Incidents
 Real failures from building this lab, written up blameless-style in [docs/postmortems](docs/postmortems/): a kube-apiserver OOM, a vault lockout, and two pod configuration traps.
