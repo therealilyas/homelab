@@ -110,6 +110,10 @@ case "${1:-status}" in
     echo "user $name created: log in at https://vault.192.168.1.220.nip.io (method: Username)" ;;
   revoke-root)
     start_pf; TOKEN=$(root_token)
+    # Guard (postmortem 2026-11-30): never revoke root while no human admin login exists.
+    if ! _api LIST auth/userpass/users | jq -e '.data.keys | length > 0' >/dev/null 2>&1; then
+      echo "refusing: create a human admin first (scripts/openbao.sh user NAME)" >&2; exit 1
+    fi
     api POST auth/token/revoke-self >/dev/null
     tmp=$(mktemp); jq 'del(.root_token)' "$INIT_FILE" > "$tmp" && mv "$tmp" "$INIT_FILE" && chmod 600 "$INIT_FILE"
     echo "root token revoked (regenerate with 'bao operator generate-root' + unseal keys if ever needed)" ;;

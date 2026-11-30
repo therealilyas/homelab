@@ -1,6 +1,6 @@
 # Postmortem: locked out of OpenBao after revoking the root token
 
-**Date:** 2026-11-30 · **Severity:** SEV3 · **Status:** recovery pending
+**Date:** 2026-11-30 · **Severity:** SEV3 · **Status:** resolved (vault rebuilt, 14:20)
 
 ## Impact
 No human or automation can write new secrets. Existing secrets keep syncing (ESO has a
@@ -24,8 +24,8 @@ safe in a mode-600 file, so recovery is possible.
 ## Action items
 - [x] `openbao.sh` fails on API errors (commit `f83b107`).
 - [x] `openbao.sh gen-root` break-glass flow added (unseal keys + OTP).
-- [ ] Recovery: temporarily set `disable_unauthed_generate_root_endpoints = false` on the
+- [x] Resolution: the vault only held re-seedable secrets, so it was rebuilt from scratch (wipe PVC, init, re-seed, resync ESO, restart Grafana/Vaultwarden) instead of re-enabling unauthenticated generate-root. Alternative documented: temporarily set `disable_unauthed_generate_root_endpoints = false` on the
       listener, `gen-root`, `user ilyas`, revert the setting, `revoke-root`
       (runbook: docs/runbooks/openbao.md). Needs a human at the keyboard.
-- [ ] `revoke-root` refuses to run when no userpass admin exists.
+- [x] `revoke-root` refuses to run when no userpass admin exists.
 - [ ] Auto-unseal + break-glass via Azure Key Vault (hybrid phase).
