@@ -1,0 +1,48 @@
+# Built-in admission policy (CEL, no extra controllers): pinned images + memory limits.
+# Enforced in app namespaces, warn-only everywhere else. Kyverno (signature checks)
+# comes after the RAM upgrade, see ADR-0008.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: workload-baseline
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+  validations:
+    - expression: >-
+        object.spec.template.spec.containers.all(c,
+          c.image.contains('@sha256:') || (c.image.contains(':') && !c.image.endsWith(':latest')))
+      message: "Pin the image: a version tag or digest, never ':latest' or no tag."
+    - expression: >-
+        object.spec.template.spec.containers.all(c,
+          has(c.resources) && has(c.resources.limits) && 'memory' in c.resources.limits)
+      message: "Every container needs resources.limits.memory (16 GB host, no noisy neighbours)."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: workload-baseline-enforce
+spec:
+  policyName: workload-baseline
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: In, values: [demo-shop, family]}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: workload-baseline-warn
+spec:
+  policyName: workload-baseline
+  validationActions: [Warn, Audit]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [demo-shop, family, kube-system]}
