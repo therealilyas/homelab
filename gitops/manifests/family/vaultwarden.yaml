@@ -39,12 +39,12 @@ spec:
           env:
             - {name: ROCKET_PORT, value: "8080"}
             - {name: DOMAIN, value: "https://pw.192.168.1.220.nip.io"}
-            - {name: SIGNUPS_ALLOWED, value: "false"}
+            - {name: SIGNUPS_ALLOWED, value: "true"}  # TEMP: until family accounts exist
             - {name: INVITATIONS_ALLOWED, value: "true"}
             - {name: SHOW_PASSWORD_HINT, value: "false"}
             - {name: TZ, value: "Asia/Tashkent"}
           envFrom:
-            - secretRef: {name: vaultwarden-admin}
+            - secretRef: {name: vaultwarden-admin, optional: true}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
