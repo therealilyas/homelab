@@ -12,6 +12,7 @@ Everything is code. The whole Kubernetes platform is rebuilt from zero with `mak
 | TLS | cert-manager + private CA |
 | Observability | kube-prometheus-stack (Prometheus, Grafana, Alertmanager), Uptime Kuma |
 | Secrets | OpenBao (Vault API) + External Secrets Operator |
+| Family apps | Vaultwarden, Audiobookshelf, Memos |
 | Storage | local-path-provisioner |
 | Dashboard | Homepage |
 | CI/CD | GitHub Actions (test, Trivy, cosign, SBOM) → GHCR → Argo CD |
@@ -33,6 +34,9 @@ make vault-init   # first time only; after reboots: make vault-unseal
 | Uptime Kuma | https://status.192.168.1.220.nip.io |
 | Demo shop | https://shop.192.168.1.220.nip.io |
 | OpenBao | https://vault.192.168.1.220.nip.io |
+| Passwords (Vaultwarden) | https://pw.192.168.1.220.nip.io |
+| Audiobooks | https://books.192.168.1.220.nip.io |
+| Notes (Memos) | https://notes.192.168.1.220.nip.io |
 
 ## Roadmap
 - [x] v2 reset, devbox control node, Talos + Cilium + Argo CD
@@ -42,7 +46,10 @@ make vault-init   # first time only; after reboots: make vault-unseal
 - [ ] Staging → prod promotion (after RAM upgrade)
 - [x] OpenBao + External Secrets (Grafana admin from the vault)
 - [ ] Kyverno (`verifyImages` for cosign signatures)
-- [ ] Cyber range (Kali, Wazuh, targets)
+- [x] Family services: Vaultwarden, Audiobookshelf, Memos (secrets from OpenBao)
+- [ ] Tailscale operator for family devices (real HTTPS), Paperless-ngx
+- [ ] OPNsense guarding an isolated lab network (vmbr1) + cyber range (Kali, Wazuh, targets)
+- [ ] Immich, Jellyfin (after RAM upgrade), UPS
 - [ ] Azure hybrid (remote state, Key Vault, off-site backup), Velero to USB
 - [ ] 3 control planes after RAM upgrade to 32 GB
 

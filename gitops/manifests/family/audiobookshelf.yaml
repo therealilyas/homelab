@@ -1,0 +1,88 @@
+# Audiobooks and podcasts. One volume, split with subPath.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audiobookshelf
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: audiobookshelf}
+  template:
+    metadata:
+      labels: {app: audiobookshelf}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: audiobookshelf
+          image: ghcr.io/advplyr/audiobookshelf:2.38.0
+          ports: [{name: http, containerPort: 13378}]
+          env:
+            - {name: PORT, value: "13378"}
+            - {name: TZ, value: "Asia/Tashkent"}
+          securityContext:
+            allowPrivilegeEscalation: false
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /config, subPath: config}
+            - {name: data, mountPath: /metadata, subPath: metadata}
+            - {name: data, mountPath: /audiobooks, subPath: audiobooks}
+            - {name: data, mountPath: /podcasts, subPath: podcasts}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: audiobookshelf-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audiobookshelf
+spec:
+  selector: {app: audiobookshelf}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: audiobookshelf
+  annotations:
+    cert-manager.io/cluster-issuer: homelab-ca
+spec:
+  ingressClassName: cilium
+  tls:
+    - secretName: audiobookshelf-tls
+      hosts: [books.192.168.1.220.nip.io]
+  rules:
+    - host: books.192.168.1.220.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: audiobookshelf
+                port: {number: 80}

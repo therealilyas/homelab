@@ -10,6 +10,7 @@ data:
     headerStyle: boxed
     layout:
       Platform: {style: row, columns: 3}
+      Family: {style: row, columns: 3}
       Projects: {style: row, columns: 3}
       Infrastructure: {style: row, columns: 3}
   services.yaml: |
@@ -30,6 +31,19 @@ data:
             href: https://vault.192.168.1.220.nip.io
             description: Secrets management
             icon: openbao.png
+    - Family:
+        - Passwords:
+            href: https://pw.192.168.1.220.nip.io
+            description: Vaultwarden (Bitwarden apps)
+            icon: vaultwarden.png
+        - Audiobooks:
+            href: https://books.192.168.1.220.nip.io
+            description: Audiobookshelf
+            icon: audiobookshelf.png
+        - Notes:
+            href: https://notes.192.168.1.220.nip.io
+            description: Memos
+            icon: memos.png
     - Projects:
         - Demo shop:
             href: https://shop.192.168.1.220.nip.io

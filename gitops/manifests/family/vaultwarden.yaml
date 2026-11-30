@@ -1,0 +1,108 @@
+# Family password manager (Bitwarden-compatible). Sign-ups are closed:
+# the admin invites family members from /admin (token lives in OpenBao).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: vaultwarden-admin
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: vaultwarden-admin, creationPolicy: Owner}
+  data:
+    - secretKey: ADMIN_TOKEN
+      remoteRef: {key: family/vaultwarden, property: ADMIN_TOKEN}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: vaultwarden}
+  template:
+    metadata:
+      labels: {app: vaultwarden}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: vaultwarden
+          image: vaultwarden/server:1.37.5
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: ROCKET_PORT, value: "8080"}
+            - {name: DOMAIN, value: "https://pw.192.168.1.220.nip.io"}
+            - {name: SIGNUPS_ALLOWED, value: "false"}
+            - {name: INVITATIONS_ALLOWED, value: "true"}
+            - {name: SHOW_PASSWORD_HINT, value: "false"}
+            - {name: TZ, value: "Asia/Tashkent"}
+          envFrom:
+            - secretRef: {name: vaultwarden-admin}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /alive, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /alive, port: http}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: vaultwarden-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vaultwarden
+spec:
+  selector: {app: vaultwarden}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultwarden-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vaultwarden
+  annotations:
+    cert-manager.io/cluster-issuer: homelab-ca
+spec:
+  ingressClassName: cilium
+  tls:
+    - secretName: vaultwarden-tls
+      hosts: [pw.192.168.1.220.nip.io]
+  rules:
+    - host: pw.192.168.1.220.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vaultwarden
+                port: {number: 80}

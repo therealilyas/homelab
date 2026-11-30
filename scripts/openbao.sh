@@ -7,6 +7,7 @@
 #   scripts/openbao.sh status
 #   scripts/openbao.sh user NAME   # create a human admin login (asks for the password)
 #   scripts/openbao.sh revoke-root # revoke the root token once you have a human login
+#   scripts/openbao.sh put-random PATH KEY [TOKEN_ENV]  # write a random secret if absent
 set -euo pipefail
 
 NS=openbao
@@ -28,7 +29,7 @@ start_pf() {
 
 root_token() {
   local t; t=$(jq -r '.root_token // empty' "$INIT_FILE" 2>/dev/null || true)
-  [[ -n "$t" ]] || { echo "No root token in $INIT_FILE (revoked?). Log in as a human admin instead."; exit 1; }
+  [[ -n "$t" ]] || { echo "No root token in $INIT_FILE (revoked?). Log in as a human admin instead." >&2; exit 1; }
   printf '%s' "$t"
 }
 
@@ -112,5 +113,13 @@ case "${1:-status}" in
     api POST auth/token/revoke-self >/dev/null
     tmp=$(mktemp); jq 'del(.root_token)' "$INIT_FILE" > "$tmp" && mv "$tmp" "$INIT_FILE" && chmod 600 "$INIT_FILE"
     echo "root token revoked (regenerate with 'bao operator generate-root' + unseal keys if ever needed)" ;;
-  *) sed -n '2,10p' "$0"; exit 1 ;;
+  put-random)
+    # Admin token: root token if still present, otherwise BAO_TOKEN from the environment
+    path=${2:?usage: put-random PATH KEY}; key=${3:?usage: put-random PATH KEY}; start_pf
+    TOKEN=${BAO_TOKEN:-$(root_token)}
+    if _api GET "kv/data/$path" | jq -e --arg k "$key" '.data.data[$k]' >/dev/null 2>&1; then echo "kv/$path:$key exists"; exit 0; fi
+    current=$(_api GET "kv/data/$path" | jq -c '.data.data // {}' 2>/dev/null || echo '{}')
+    api POST "kv/data/$path" "$(jq -n --argjson cur "$current" --arg k "$key" --arg v "$(openssl rand -base64 36)" '{data: ($cur + {($k): $v})}')" >/dev/null
+    echo "wrote random kv/$path:$key" ;;
+  *) sed -n '2,11p' "$0"; exit 1 ;;
 esac
