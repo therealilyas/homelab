@@ -32,8 +32,16 @@ root_token() {
   printf '%s' "$t"
 }
 
-# api METHOD PATH [JSON]  - authenticated call; token goes via a header file, not argv
+# api METHOD PATH [JSON]  - authenticated call; token goes via a header file, not argv.
+# Fails (exit 1) when OpenBao answers with {"errors": [...]}.
 api() {
+  local out; out=$(_api "$@")
+  if jq -e '.errors | length > 0' <<<"$out" >/dev/null 2>&1; then
+    echo "OpenBao error on $1 $2: $(jq -c .errors <<<"$out")" >&2; return 1
+  fi
+  printf '%s' "$out"
+}
+_api() {
   local method=$1 path=$2 data=${3:-}
   if [[ -n "$data" ]]; then
     curl -sS -X "$method" -H @<(printf 'X-Vault-Token: %s\n' "$TOKEN") \
@@ -49,9 +57,10 @@ unseal() {
   if [[ $(curl -s "$ADDR/v1/sys/seal-status" | jq -r .sealed) == "false" ]]; then echo "already unsealed"; return; fi
   local threshold; threshold=$(jq -r '.unseal_threshold' "$INIT_FILE")
   for i in $(seq 0 $((threshold - 1))); do
-    jq -c --argjson i "$i" '{key: .unseal_keys_b64[$i]}' "$INIT_FILE" \
-      | curl -s -X PUT --data @- "$ADDR/v1/sys/unseal" | jq -c '{sealed, progress}'
+    jq -c --argjson i "$i" '{key: .keys_base64[$i]}' "$INIT_FILE" \
+      | curl -s -X PUT --data @- "$ADDR/v1/sys/unseal" | jq -c '{sealed, progress, errors}'
   done
+  [[ $(curl -s "$ADDR/v1/sys/seal-status" | jq -r .sealed) == "false" ]] || { echo "still sealed"; exit 1; }
 }
 
 configure() {
@@ -71,7 +80,7 @@ path "kv/metadata/*" { capabilities = ["read", "list"] }' '{policy: $p}')"
 
 seed() {
   TOKEN=$(root_token)
-  if api GET kv/data/monitoring/grafana | jq -e '.data.data' >/dev/null; then echo "kv/monitoring/grafana exists"; return; fi
+  if _api GET kv/data/monitoring/grafana | jq -e '.data.data' >/dev/null 2>&1; then echo "kv/monitoring/grafana exists"; return; fi
   api POST kv/data/monitoring/grafana "$(jq -n --arg p "$(openssl rand -base64 24)" '{data: {"admin-user": "admin", "admin-password": $p}}')" >/dev/null
   echo "seeded kv/monitoring/grafana with a random password"
 }
