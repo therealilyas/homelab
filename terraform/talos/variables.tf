@@ -48,9 +48,9 @@ variable "nodes" {
     disk_gb   = number
   }))
   default = {
-    "talos-cp-1" = { vm_id = 201, ip = "192.168.1.201", role = "controlplane", cores = 2, memory_mb = 2560, disk_gb = 20 }
+    "talos-cp-1" = { vm_id = 201, ip = "192.168.1.201", role = "controlplane", cores = 2, memory_mb = 3584, disk_gb = 20 }
     "talos-w-1"  = { vm_id = 211, ip = "192.168.1.211", role = "worker", cores = 2, memory_mb = 3584, disk_gb = 40 }
-    "talos-w-2"  = { vm_id = 212, ip = "192.168.1.212", role = "worker", cores = 2, memory_mb = 3584, disk_gb = 40 }
+    "talos-w-2"  = { vm_id = 212, ip = "192.168.1.212", role = "worker", cores = 2, memory_mb = 3072, disk_gb = 40 }
   }
 
   validation {
