@@ -2,7 +2,7 @@ SHELL   := /bin/bash
 TF      := terraform -chdir=terraform/talos
 PVE_ENV := source $(HOME)/.config/homelab/proxmox.env
 
-.PHONY: help plan apply kubeconfig cilium argocd bootstrap rebuild status
+.PHONY: help plan apply kubeconfig cilium argocd bootstrap rebuild status vault-init vault-unseal vault-status
 
 help:            ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -33,3 +33,12 @@ rebuild: plan apply kubeconfig bootstrap   ## Whole cluster from zero
 
 status:          ## Quick health overview
 	kubectl get nodes -o wide; kubectl get applications -n argocd; kubectl get svc -A | grep LoadBalancer
+
+vault-init:      ## OpenBao first-time init + unseal + configure (keys -> ~/.config/homelab, 600)
+	scripts/openbao.sh init
+
+vault-unseal:    ## Unseal OpenBao after a reboot
+	scripts/openbao.sh unseal
+
+vault-status:    ## OpenBao seal status
+	scripts/openbao.sh status
